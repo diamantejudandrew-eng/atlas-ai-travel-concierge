@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS — AI Travel Concierge</title>
+  <meta name="description" content="AI-powered travel itinerary generator. Describe your dream journey and get a personalized plan instantly." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Root ──────────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:          #07070A;
+      --surface:     #0D0D15;
+      --card:        #111119;
+      --border:      #1C1C28;
+      --border-hi:   #2C2C3C;
+      --gold:        #C4A45A;
+      --gold-bright: #DBBE7C;
+      --gold-dim:    #6A5528;
+      --gold-glow:   rgba(196,164,90,.1);
+      --cream:       #EDE8DC;
+      --cream-2:     #A09B94;
+      --cream-3:     #605C56;
+      --rose:        #A85050;
+
+      --ff-disp: 'Cormorant Garamond', Georgia, serif;
+      --ff-body: 'DM Sans', system-ui, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--cream);
+      font-family: var(--ff-body);
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Atmosphere ───────────────────────────────────── */
+    .bg-grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+      opacity: .38;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+    }
+
+    .bg-grid {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(196,164,90,.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(196,164,90,.022) 1px, transparent 1px);
+      background-size: 72px 72px;
+    }
+
+    .bg-glow {
+      position: fixed; left: 50%; top: -180px;
+      transform: translateX(-50%);
+      width: 900px; height: 700px;
+      background: radial-gradient(ellipse, rgba(196,164,90,.055) 0%, transparent 62%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Layout Shell ─────────────────────────────────── */
+    #app {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── Header ───────────────────────────────────────── */
+    header {
+      position: sticky; top: 0; z-index: 200;
+      padding: 1.2rem 3rem;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7,7,10,.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .logo { font-family: var(--ff-disp); font-size: 1.45rem; font-weight: 500; letter-spacing: .45em; color: var(--gold); line-height: 1; }
+    .logo-sub { font-size: .58rem; letter-spacing: .38em; text-transform: uppercase; color: var(--cream-2); margin-top: 3px; }
+
+    .hdr-right { display: flex; align-items: center; gap: 1rem; }
+
+    .badge {
+      font-size: .6rem; letter-spacing: .18em; text-transform: uppercase;
+      color: var(--cream-2); border: 1px solid var(--border);
+      padding: .28rem .75rem; border-radius: 2px;
+    }
+
+    /* ── Views ────────────────────────────────────────── */
+    #v-land, #v-load, #v-res { flex: 1; }
+    #v-load { display: none; }
+    #v-res  { display: none; }
+
+    /* ── Hero ─────────────────────────────────────────── */
+    .hero {
+      padding: 5.5rem 2rem 2.5rem;
+      text-align: center;
+    }
+
+    .hero-eye {
+      font-size: .62rem; letter-spacing: .45em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 1.25rem;
+      opacity: 0; animation: fadeUp .65s ease .1s forwards;
+    }
+
+    .hero-h1 {
+      font-family: var(--ff-disp); font-size: clamp(3rem, 7.5vw, 6.5rem);
+      font-weight: 300; font-style: italic; color: var(--cream); line-height: 1;
+      margin-bottom: .65rem;
+      opacity: 0; animation: fadeUp .65s ease .25s forwards;
+    }
+
+    .hero-h1 em { color: var(--gold); font-style: italic; }
+
+    .hero-sub {
+      font-size: .84rem; color: var(--cream-2); letter-spacing: .04em;
+      opacity: 0; animation: fadeUp .65s ease .4s forwards;
+    }
+
+    /* ── Input Panel ──────────────────────────────────── */
+    .panel {
+      width: 100%; max-width: 700px;
+      margin: 0 auto;
+      padding: 1.5rem 2rem 4rem;
+      opacity: 0; animation: fadeUp .65s ease .55s forwards;
+    }
+
+    .f-label {
+      display: block; font-size: .58rem; letter-spacing: .35em;
+      text-transform: uppercase; color: var(--cream-2); margin-bottom: .55rem;
+    }
+
+    textarea {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      color: var(--cream); font-family: var(--ff-body); font-size: .94rem;
+      font-weight: 300; padding: 1rem 1.2rem; resize: none; outline: none;
+      border-radius: 0; transition: border-color .25s; line-height: 1.65;
+      margin-bottom: 1.4rem;
+    }
+    textarea:focus { border-color: var(--gold); }
+    textarea::placeholder { color: var(--cream-3); }
+
+    /* Pill group */
+    .pill-wrap { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+
+    .pill {
+      font-family: var(--ff-body); font-size: .67rem; letter-spacing: .1em;
+      text-transform: uppercase; padding: .44rem .95rem;
+      border: 1px solid var(--border); color: var(--cream-2);
+      cursor: pointer; background: transparent; transition: all .2s;
+    }
+    .pill:hover { border-color: var(--border-hi); color: var(--cream); }
+    .pill.on { border-color: var(--gold); color: var(--gold); background: rgba(196,164,90,.08); }
+
+    /* Duration */
+    .dur-row { display: flex; gap: .5rem; margin-bottom: 1.9rem; }
+
+    .dur-btn {
+      flex: 1; font-family: var(--ff-body); font-size: .7rem; letter-spacing: .08em;
+      padding: .55rem .4rem; border: 1px solid var(--border); color: var(--cream-2);
+      cursor: pointer; background: transparent; transition: all .2s; text-align: center;
+    }
+    .dur-btn:hover { border-color: var(--border-hi); color: var(--cream); }
+    .dur-btn.on { border-color: var(--gold); color: var(--gold); background: rgba(196,164,90,.08); }
+
+    /* CTA */
+    .cta {
+      position: relative; width: 100%; padding: 1.05rem 2rem;
+      background: transparent; border: 1px solid var(--gold);
+      color: var(--gold); font-family: var(--ff-disp); font-size: 1.15rem;
+      font-style: italic; letter-spacing: .15em; cursor: pointer; overflow: hidden;
+      transition: color .35s;
+    }
+    .cta::before {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 0;
+      background: var(--gold); transition: height .35s cubic-bezier(.4,0,.2,1); z-index: 0;
+    }
+    .cta:hover { color: var(--bg); }
+    .cta:hover::before { height: 100%; }
+    .cta span { position: relative; z-index: 1; }
+    .cta:disabled { opacity: .38; cursor: not-allowed; pointer-events: none; }
+
+    .hint { text-align: center; margin-top: .7rem; font-size: .62rem; color: var(--cream-3); letter-spacing: .04em; }
+
+    .err { font-size: .77rem; color: var(--rose); margin-bottom: .7rem; display: none; }
+
+    /* ── Loading ──────────────────────────────────────── */
+    #v-load {
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 1.75rem; padding: 5rem 2rem;
+    }
+
+    .ring {
+      width: 54px; height: 54px; border-radius: 50%;
+      border: 1px solid var(--border); border-top-color: var(--gold);
+      animation: spin 1.3s linear infinite;
+    }
+
+    .load-txt {
+      font-family: var(--ff-disp); font-size: 1.1rem; font-style: italic;
+      color: var(--cream-2); animation: breathe 2.4s ease-in-out infinite;
+    }
+
+    /* ── Results ──────────────────────────────────────── */
+    #v-res {
+      padding: 2rem 2rem 4rem;
+      max-width: 920px; margin: 0 auto; width: 100%;
+    }
+
+    /* Destination hero card */
+    .dest-hero {
+      border: 1px solid var(--border); padding: 2.5rem; margin-bottom: 2rem;
+      background: var(--surface); position: relative; overflow: hidden;
+    }
+    .dest-hero::after {
+      content: ''; position: absolute; right: -80px; top: -80px;
+      width: 280px; height: 280px;
+      background: radial-gradient(circle, var(--gold-glow) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .dest-badge {
+      display: inline-flex; align-items: center; gap: .6rem;
+      font-size: .58rem; letter-spacing: .38em; text-transform: uppercase;
+      color: var(--gold); border: 1px solid var(--gold-dim);
+      padding: .25rem .75rem; margin-bottom: 1rem;
+    }
+
+    .dest-name {
+      font-family: var(--ff-disp); font-size: clamp(2.2rem, 5vw, 4rem);
+      font-weight: 300; line-height: 1; color: var(--cream); margin-bottom: .5rem;
+    }
+
+    .dest-tag {
+      font-family: var(--ff-disp); font-style: italic; font-size: 1.1rem;
+      color: var(--gold); margin-bottom: 1.25rem;
+    }
+
+    .dest-ov { font-size: .87rem; color: var(--cream-2); line-height: 1.75; max-width: 580px; }
+
+    /* Section divider */
+    .sec-div {
+      display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;
+    }
+    .sec-div span { font-size: .58rem; letter-spacing: .4em; text-transform: uppercase; color: var(--cream-3); }
+    .sec-div::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* Day cards */
+    .day { border: 1px solid var(--border); margin-bottom: 5px; overflow: hidden; transition: border-color .25s; }
+    .day:hover { border-color: rgba(196,164,90,.22); }
+
+    .day-hdr {
+      padding: 1.1rem 1.5rem; display: flex; align-items: center; gap: 1.2rem;
+      cursor: pointer; background: var(--surface); user-select: none;
+    }
+
+    .day-n {
+      font-family: var(--ff-disp); font-size: 2.2rem; font-weight: 300;
+      color: rgba(196,164,90,.2); line-height: 1; min-width: 2.5rem;
+      transition: color .25s;
+    }
+    .day:hover .day-n, .day.open .day-n { color: rgba(196,164,90,.55); }
+
+    .day-meta { flex: 1; }
+    .day-theme { font-size: .82rem; font-weight: 500; color: var(--cream); letter-spacing: .04em; }
+    .day-hl { font-family: var(--ff-disp); font-style: italic; font-size: .82rem; color: var(--gold); margin-top: 2px; }
+
+    .chev { font-size: .72rem; color: var(--cream-3); transition: transform .3s; }
+    .day.open .chev { transform: rotate(180deg); }
+
+    .day-body {
+      display: none;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+    }
+    .day.open .day-body { display: grid; grid-template-columns: repeat(3, 1fr); }
+
+    .ts { padding: 1.25rem 1.5rem; border-right: 1px solid var(--border); }
+    .ts:last-child { border-right: none; }
+    .ts-lbl { font-size: .54rem; letter-spacing: .35em; text-transform: uppercase; color: var(--gold); margin-bottom: .5rem; }
+    .ts-txt { font-size: .82rem; color: var(--cream-2); line-height: 1.65; }
+
+    /* Info grid */
+    .ig { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; margin-top: 1.75rem; }
+
+    .ic { border: 1px solid var(--border); padding: 1.4rem; background: var(--surface); }
+    .ic-ttl { font-size: .57rem; letter-spacing: .35em; text-transform: uppercase; color: var(--gold); margin-bottom: .9rem; }
+    .ic-list { list-style: none; display: flex; flex-direction: column; gap: .55rem; }
+    .ic-list li { font-size: .8rem; color: var(--cream-2); line-height: 1.55; display: flex; gap: .55rem; align-items: flex-start; }
+    .ic-list li::before { content: '—'; color: var(--gold-dim); flex-shrink: 0; font-size: .75rem; }
+    .ic p { font-size: .8rem; color: var(--cream-2); line-height: 1.65; }
+
+    /* Reset */
+    .reset-btn {
+      display: block; margin: 2.5rem auto 0;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--cream-2); font-family: var(--ff-body);
+      font-size: .66rem; letter-spacing: .3em; text-transform: uppercase;
+      padding: .75rem 2rem; cursor: pointer; transition: all .2s;
+    }
+    .reset-btn:hover { border-color: var(--cream-2); color: var(--cream); }
+
+    /* ── Footer ───────────────────────────────────────── */
+    footer {
+      margin-top: auto; padding: 1.4rem 3rem;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    footer span { font-size: .6rem; letter-spacing: .2em; color: var(--cream-3); }
+    .ft-brand { color: var(--gold) !important; letter-spacing: .28em !important; font-weight: 500; }
+
+    /* ── Animations ───────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(15px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin    { to { transform: rotate(360deg); } }
+    @keyframes breathe { 0%,100% { opacity: .4; } 50% { opacity: 1; } }
+
+    .fade-in { animation: fadeUp .5s ease both; }
+
+    /* ── Responsive ───────────────────────────────────── */
+    @media (max-width: 640px) {
+      header           { padding: 1rem 1.25rem; }
+      .panel           { padding: 1rem 1.25rem 3rem; }
+      #v-res           { padding: 1.25rem 1.25rem 3rem; }
+      .dest-hero       { padding: 1.4rem; }
+      .day.open .day-body { grid-template-columns: 1fr; }
+      .ts              { border-right: none; border-bottom: 1px solid var(--border); }
+      .ts:last-child   { border-bottom: none; }
+      .ig              { grid-template-columns: 1fr; }
+      footer           { flex-direction: column; gap: .5rem; text-align: center; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- Atmosphere layers -->
+<div class="bg-grain"  aria-hidden="true"></div>
+<div class="bg-grid"   aria-hidden="true"></div>
+<div class="bg-glow"   aria-hidden="true"></div>
+
+<div id="app">
+
+  <!-- ── Header ── -->
+  <header>
+    <div>
+      <div class="logo">ATLAS</div>
+      <div class="logo-sub">AI Travel Concierge</div>
+    </div>
+    <div class="hdr-right">
+      <div class="badge">Built by Arko Automation</div>
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════════════
+       LANDING VIEW
+  ═══════════════════════════════════════════════════════ -->
+  <div id="v-land">
+
+    <div class="hero">
+      <div class="hero-eye">✦ AI-Powered Journey Planning</div>
+      <h1 class="hero-h1">Where to, <em>next?</em></h1>
+      <p class="hero-sub">Describe your dream journey — ATLAS crafts a personalized itinerary, instantly.</p>
+    </div>
+
+    <div class="panel">
+
+      <label class="f-label" for="q-input">Your destination or travel vision</label>
+      <textarea id="q-input" rows="3"
+        placeholder="e.g. A 7-day trip through northern Japan for a solo traveler who loves food, temples, and slow mornings…"
+      ></textarea>
+
+      <label class="f-label">Travel style</label>
+      <div class="pill-wrap" id="style-pills"></div>
+
+      <label class="f-label">Duration</label>
+      <div class="dur-row" id="dur-btns"></div>
+
+      <div class="err" id="err-msg">Please describe your destination before planning.</div>
+
+      <button class="cta" id="gen-btn" onclick="handleGenerate()">
+        <span>Plan My Journey</span>
+      </button>
+
+      <p class="hint">Press <kbd style="font-size:.6rem;padding:.15rem .35rem;border:1px solid var(--border);border-radius:2px;">Ctrl</kbd> + <kbd style="font-size:.6rem;padding:.15rem .35rem;border:1px solid var(--border);border-radius:2px;">Enter</kbd> to generate</p>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════
+       LOADING VIEW
+  ═══════════════════════════════════════════════════════ -->
+  <div id="v-load">
+    <div class="ring" aria-hidden="true"></div>
+    <p class="load-txt" role="status" aria-live="polite">Charting your course…</p>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════
+       RESULTS VIEW
+  ═══════════════════════════════════════════════════════ -->
+  <div id="v-res" aria-live="polite">
+    <div id="res-content"></div>
+    <button class="reset-btn" onclick="goBack()">← Plan Another Journey</button>
+  </div>
+
+  <!-- ── Footer ── -->
+  <footer>
+    <span>ATLAS — AI Travel Concierge</span>
+    <span class="ft-brand">ARKO AUTOMATION</span>
+    <span>Powered by Claude AI</span>
+  </footer>
+
+</div><!-- /app -->
+
+<script>
+/* ════════════════════════════════════════════════════════
+   State
+═══════════════════════════════════════════════════════ */
+let selStyles = [];
+let duration  = 5;
+
+const STYLES = ['Cultural', 'Adventure', 'Food & Wine', 'Relaxation', 'Nature', 'Urban Exploration'];
+const DURS   = [3, 5, 7, 10];
+
+/* ════════════════════════════════════════════════════════
+   View management
+═══════════════════════════════════════════════════════ */
+function showView(id) {
+  document.getElementById('v-land').style.display = id === 'land'  ? 'block' : 'none';
+  document.getElementById('v-load').style.display = id === 'load'  ? 'flex'  : 'none';
+  document.getElementById('v-res') .style.display = id === 'res'   ? 'block' : 'none';
+}
+
+function goBack() { showView('land'); }
+
+/* ════════════════════════════════════════════════════════
+   Init
+═══════════════════════════════════════════════════════ */
+function init() {
+  /* Style pills */
+  const pillBox = document.getElementById('style-pills');
+  STYLES.forEach(s => {
+    const b = document.createElement('button');
+    b.className   = 'pill';
+    b.textContent = s;
+    b.onclick = () => {
+      if (selStyles.includes(s)) {
+        selStyles = selStyles.filter(x => x !== s);
+        b.classList.remove('on');
+      } else {
+        selStyles.push(s);
+        b.classList.add('on');
+      }
+    };
+    pillBox.appendChild(b);
+  });
+
+  /* Duration buttons */
+  const durBox = document.getElementById('dur-btns');
+  DURS.forEach(d => {
+    const b = document.createElement('button');
+    b.className   = 'dur-btn' + (d === 5 ? ' on' : '');
+    b.textContent = d + ' Days';
+    b.onclick = () => {
+      document.querySelectorAll('.dur-btn').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      duration = d;
+    };
+    durBox.appendChild(b);
+  });
+
+  /* Keyboard shortcut */
+  document.getElementById('q-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) handleGenerate();
+  });
+}
+
+/* ════════════════════════════════════════════════════════
+   Generate
+═══════════════════════════════════════════════════════ */
+async function handleGenerate() {
+  const query = document.getElementById('q-input').value.trim();
+  const errEl = document.getElementById('err-msg');
+
+  if (!query) {
+    errEl.style.display = 'block';
+    document.getElementById('q-input').focus();
+    return;
+  }
+  errEl.style.display = 'none';
+  showView('load');
+
+  const styleStr = selStyles.length ? selStyles.join(', ') : 'open-ended travel';
+
+  const systemPrompt = `You are ATLAS, a world-class luxury travel concierge with encyclopedic knowledge of destinations worldwide. Your writing is vivid, evocative, and genuinely useful.
+
+Generate a detailed ${duration}-day ${styleStr} travel itinerary based on the user's request.
+
+CRITICAL: Respond ONLY with a valid JSON object. No markdown fences, no backticks, no preamble, no commentary. Pure raw JSON only.
+
+Required JSON structure:
+{
+  "destination": "City or Region, Country",
+  "tagline": "A poetic, evocative phrase — max 8 words",
+  "duration": "${duration} days",
+  "overview": "2-3 vivid sentences capturing the destination's essence, mood, and what makes it special",
+  "itinerary": [
+    {
+      "day": 1,
+      "theme": "Evocative thematic day title — 4-6 words",
+      "morning": "Specific morning activity, 2 compelling sentences",
+      "afternoon": "Specific afternoon activity, 2 compelling sentences",
+      "evening": "Specific evening activity, 2 compelling sentences",
+      "highlight": "The single unmissable moment — 3-5 words"
+    }
+  ],
+  "must_try": ["4 specific foods, drinks, or signature local experiences"],
+  "local_tips": ["3 practical, specific insider tips that most guides miss"],
+  "best_season": "Best time to visit and the specific reason why — 1-2 sentences"
+}
+
+Rules:
+- Itinerary must contain exactly ${duration} day objects (numbered 1 through ${duration})
+- Be specific: name real places, real dishes, real experiences
+- Be vivid: help the reader feel the destination, not just understand it
+- Be practical: the itinerary should be genuinely followable`;
+
+  try {
+    const resp = await fetch('/api/generate', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system:   systemPrompt,
+        messages: [{ role: 'user', content: `Plan my trip: ${query}` }]
+      })
+    });
+
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const raw       = data.content[0].text.replace(/```json|```/g, '').trim();
+    const itinerary = JSON.parse(raw);
+
+    renderResults(itinerary);
+  } catch (err) {
+    console.error('[ATLAS]', err);
+    document.getElementById('res-content').innerHTML = `
+      <div style="text-align:center;padding:4rem 2rem">
+        <p style="font-family:var(--ff-disp);font-size:1.4rem;font-style:italic;color:var(--rose);margin-bottom:.75rem">
+          Something went wrong.
+        </p>
+        <p style="font-size:.82rem;color:var(--cream-3);max-width:400px;margin:0 auto;line-height:1.6">
+          ${err.message || 'Unable to generate itinerary. Check your API key and try again.'}
+        </p>
+      </div>`;
+    showView('res');
+  }
+}
+
+/* ════════════════════════════════════════════════════════
+   Render Results
+═══════════════════════════════════════════════════════ */
+function renderResults(d) {
+  /* Day cards */
+  const daysHTML = (d.itinerary || []).map((day, i) => {
+    const n = String(day.day).padStart(2, '0');
+    return `
+      <div class="day${i === 0 ? ' open' : ''}">
+        <div class="day-hdr" onclick="this.closest('.day').classList.toggle('open')">
+          <div class="day-n">${n}</div>
+          <div class="day-meta">
+            <div class="day-theme">${day.theme || 'Day ' + day.day}</div>
+            ${day.highlight ? `<div class="day-hl">${day.highlight}</div>` : ''}
+          </div>
+          <span class="chev">▼</span>
+        </div>
+        <div class="day-body">
+          <div class="ts">
+            <div class="ts-lbl">Morning</div>
+            <p class="ts-txt">${day.morning || ''}</p>
+          </div>
+          <div class="ts">
+            <div class="ts-lbl">Afternoon</div>
+            <p class="ts-txt">${day.afternoon || ''}</p>
+          </div>
+          <div class="ts">
+            <div class="ts-lbl">Evening</div>
+            <p class="ts-txt">${day.evening || ''}</p>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  /* Info cards */
+  const mustTry = (d.must_try || []).map(x => `<li>${x}</li>`).join('');
+  const tips    = (d.local_tips || []).map(x => `<li>${x}</li>`).join('');
+
+  document.getElementById('res-content').innerHTML = `
+
+    <div class="dest-hero fade-in">
+      <div class="dest-badge">✦ ${d.duration || duration + ' Days'} Itinerary</div>
+      <div class="dest-name">${d.destination || 'Your Destination'}</div>
+      ${d.tagline  ? `<div class="dest-tag">${d.tagline}</div>` : ''}
+      ${d.overview ? `<p  class="dest-ov">${d.overview}</p>`   : ''}
+    </div>
+
+    <div class="sec-div"><span>Day by Day</span></div>
+
+    <div class="fade-in">${daysHTML}</div>
+
+    <div class="ig fade-in">
+      <div class="ic">
+        <div class="ic-ttl">Must Try</div>
+        <ul class="ic-list">${mustTry}</ul>
+      </div>
+      <div class="ic">
+        <div class="ic-ttl">Local Tips</div>
+        <ul class="ic-list">${tips}</ul>
+      </div>
+      <div class="ic">
+        <div class="ic-ttl">Best Season</div>
+        <p>${d.best_season || ''}</p>
+      </div>
+    </div>
+
+  `;
+
+  showView('res');
+}
+
+/* ════════════════════════════════════════════════════════
+   Boot
+═══════════════════════════════════════════════════════ */
+init();
+</script>
+
+</body>
+</html>
