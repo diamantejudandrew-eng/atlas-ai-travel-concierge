@@ -3,7 +3,7 @@
 
 An AI-powered travel itinerary generator. Describe any destination and travel style — ATLAS generates a beautiful, personalized day-by-day travel plan in seconds.
 
-**[Portfolio](https://github.com/your-username)** · **[Contact](mailto:diamantejudandrew@gmail.com)**
+**[Portfolio](https://github.com/diamantejudandrew-eng)** · **[Contact](mailto:diamantejudandrew@gmail.com)**
 
 ---
 
@@ -73,7 +73,7 @@ atlas/
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/your-username/atlas-ai-travel-concierge.git
+git clone https://github.com/diamantejudandrew-eng/atlas-ai-travel-concierge.git
 cd atlas-ai-travel-concierge
 
 # 2. Install dependencies
