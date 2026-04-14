@@ -3,9 +3,11 @@
 
 An AI-powered travel itinerary generator. Describe any destination and travel style — ATLAS generates a beautiful, personalized day-by-day travel plan in seconds.
 
-**[Portfolio](https://github.com/diamantejudandrew-eng)** · **[Contact](mailto:diamantejudandrew@gmail.com)**
+**[Portfolio](https://github.com/diamantejudandrew-eng)** · **[Contact](mailto:diamantejudandrew@gmail.com)** · **[🚀 Live Demo](https://atlas-ai-travel-concierge.onrender.com)**
 
 ---
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/diamantejudandrew-eng/atlas-ai-travel-concierge)
 
 ![Status](https://img.shields.io/badge/Status-Live-brightgreen?style=flat-square)
 ![Node](https://img.shields.io/badge/Node.js-18+-339933?style=flat-square&logo=node.js&logoColor=white)
